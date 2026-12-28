@@ -1,11 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { getJson } from '../api/client.js';
 
 type Props<T> = {
   title: string;
   description: string;
-  path: string;
-  dataKey: string;
+  loadItems: () => Promise<T[]>;
   emptyText: string;
   renderItem: (item: T, index: number) => ReactNode;
 };
@@ -13,8 +11,7 @@ type Props<T> = {
 export function CapabilityCard<T>({
   title,
   description,
-  path,
-  dataKey,
+  loadItems,
   emptyText,
   renderItem,
 }: Props<T>) {
@@ -24,9 +21,9 @@ export function CapabilityCard<T>({
   useEffect(() => {
     let active = true;
 
-    getJson<Record<string, T[]>>(path)
-      .then((data) => {
-        if (active) setItems(data[dataKey] ?? []);
+    loadItems()
+      .then((loadedItems) => {
+        if (active) setItems(loadedItems);
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -37,7 +34,7 @@ export function CapabilityCard<T>({
     return () => {
       active = false;
     };
-  }, [path, dataKey]);
+  }, [loadItems]);
 
   return (
     <section className="card h-100">
