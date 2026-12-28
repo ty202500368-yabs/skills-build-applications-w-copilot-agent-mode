@@ -30,20 +30,25 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep React routes and view components separate from API access. Use the shared `src/api/client.ts` helper for relative `/api` requests, and give each capability a loading state, meaningful empty state, rendered data state, and accessible error alert.
+- Logic tier decision: Keep Express routes as thin HTTP adapters and place validation and domain operations in `src/services/octofitService.ts`. Convert malformed input and missing references into deliberate `4xx` responses; do not expose cast errors as `500` responses.
+- Data tier decision: Define required fields and defaults in the Mongoose models and preserve referential links between users, teams, and activities. Keep seed behavior idempotent and ensure seeding does not remove unrelated records.
+- Activity tracking approach: Validate `userId`, `teamId`, `type`, and `minutes`, including object IDs and existing user/team references. Store the linked `user`, `team`, `type`, `minutes`, computed `points`, and `occurredAt`; list activities through the existing service.
+- Team management approach: Require `name` and `mascot`, default `members` to an empty array, and retain submitted names and mascots in API responses. Support creating and listing teams with member IDs.
+- Leaderboard approach: Aggregate activity `points` by team, sort totals highest first, and assign a 1-based rank while returning `teamName`, `totalPoints`, and `rank`.
+- Workout suggestions approach: Find the seeded or requested user by email, determine a focus from recent activity or the user's fitness goal, and return matching workouts with a human-readable reason. Return a deliberate `4xx` for an unknown email.
 
 ## Test plan
 
 Record the commands you run and what each failure means.
 
 - Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
+  - Start here; 4 model-validation failures indicate missing required fields or model defaults, while the seed test should verify that representative data is created and unrelated records remain intact.
 - API command: `npm run test:api --prefix octofit-tracker/backend`
+  - Run after the data tier passes. Failures for activity/team creation mean the service placeholders remain; leaderboard and workout failures indicate missing aggregation or user-pattern matching.
 - Frontend command: `npm test --prefix octofit-tracker/frontend`
+  - Run after API behavior is stable. Failures indicate missing route rendering or absent loading, empty, data, and error states.
 - Backend build command: `npm run build --prefix octofit-tracker/backend`
+  - Run after API implementation to catch TypeScript errors with no runtime output.
 - Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+  - Run last to verify the React and Vite production bundle.
